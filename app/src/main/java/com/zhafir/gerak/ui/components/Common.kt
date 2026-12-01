@@ -10,7 +10,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.zhafir.gerak.ui.theme.OnAccent
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -134,13 +143,83 @@ fun WorkoutRow(
                 Text(workout.sport, color = TextMain, fontWeight = FontWeight.SemiBold)
                 Text(
                     "${dayLabel(workout.timestamp.toLocalDate(), today)} · ${workout.durationMin} menit · " +
-                        Sports.intensities[workout.intensity.coerceIn(0, 2)],
+                        workout.detail.ifBlank { Sports.intensities[workout.intensity.coerceIn(0, 2)] },
                     color = Muted,
                     fontSize = 13.sp
                 )
             }
             Text("${workout.calories} kkal", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             trailing?.invoke()
+        }
+    }
+}
+
+@Composable
+fun gerakChipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = Accent,
+    selectedLabelColor = OnAccent,
+    containerColor = Panel,
+    labelColor = Muted
+)
+
+/** Kartu dengan nilai besar dan tombol kurang/tambah. */
+@Composable
+fun Stepper(
+    label: String,
+    value: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Panel(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(label, color = Muted, fontSize = 13.sp)
+                Text(value, color = TextMain, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledIconButton(
+                    onClick = onMinus,
+                    modifier = Modifier.semantics { contentDescription = "Kurangi $label" },
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = PanelHigh, contentColor = TextMain)
+                ) { Text("−", fontSize = 22.sp) }
+                FilledIconButton(
+                    onClick = onPlus,
+                    modifier = Modifier.semantics { contentDescription = "Tambah $label" },
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = PanelHigh, contentColor = Accent)
+                ) { Text("+", fontSize = 22.sp) }
+            }
+        }
+    }
+}
+
+/** Judul kecil diikuti deretan chip pilihan tunggal. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun OptionChips(
+    title: String,
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(title, color = Muted, fontSize = 13.sp)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            options.forEachIndexed { index, name ->
+                FilterChip(
+                    selected = selected == index,
+                    onClick = { onSelect(index) },
+                    label = { Text(name) },
+                    colors = gerakChipColors()
+                )
+            }
         }
     }
 }

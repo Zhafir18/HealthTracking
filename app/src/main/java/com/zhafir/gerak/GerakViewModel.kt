@@ -7,9 +7,11 @@ import com.zhafir.gerak.data.AppDatabase
 import com.zhafir.gerak.data.SettingsStore
 import com.zhafir.gerak.data.Workout
 import com.zhafir.gerak.domain.Sports
+import com.zhafir.gerak.domain.WorkoutForm
 import com.zhafir.gerak.reminder.ReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -23,19 +25,25 @@ class GerakViewModel(app: Application) : AndroidViewModel(app) {
     val goal: StateFlow<Int> = store.goal
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 4)
 
+    val weightKg: StateFlow<Int> = store.weightKg
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 65)
+
     val reminders: StateFlow<List<Boolean>> = store.reminders
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), List(3) { false })
 
-    fun saveWorkout(sport: String, durationMin: Int, intensity: Int, note: String) {
+    fun saveWorkout(form: WorkoutForm, note: String) {
         viewModelScope.launch {
+            val weight = store.weightKg.first()
             dao.insert(
                 Workout(
-                    sport = sport,
-                    durationMin = durationMin,
-                    intensity = intensity,
-                    calories = Sports.estimate(sport, durationMin, intensity),
+                    sport = form.sport,
+                    durationMin = form.durationMin,
+                    intensity = form.intensity,
+                    calories = Sports.estimate(form, weight),
                     note = note.trim(),
-                    timestamp = System.currentTimeMillis()
+                    timestamp = System.currentTimeMillis(),
+                    distanceKm = Sports.distanceKm(form),
+                    detail = Sports.detail(form)
                 )
             )
         }
@@ -47,6 +55,10 @@ class GerakViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setGoal(value: Int) {
         viewModelScope.launch { store.setGoal(value.coerceIn(1, 14)) }
+    }
+
+    fun setWeight(value: Int) {
+        viewModelScope.launch { store.setWeight(value.coerceIn(30, 200)) }
     }
 
     fun setReminder(index: Int, enabled: Boolean) {

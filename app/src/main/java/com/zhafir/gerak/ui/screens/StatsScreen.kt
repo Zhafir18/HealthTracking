@@ -35,6 +35,7 @@ import com.zhafir.gerak.ui.theme.Muted
 import com.zhafir.gerak.ui.theme.PanelHigh
 import com.zhafir.gerak.ui.theme.TextMain
 import java.time.LocalDate
+import java.util.Locale
 
 private val dayNames = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 
@@ -118,6 +119,15 @@ fun StatsScreen(workouts: List<Workout>) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatTile("Olahraga favorit", favorite, modifier = Modifier.weight(1f))
             StatTile("Rata-rata sesi", average.toString(), "mnt", Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatTile(
+                "Jarak minggu ini",
+                String.format(Locale.forLanguageTag("id-ID"), "%.1f", weekWorkouts.sumOf { it.distanceKm }),
+                "km",
+                Modifier.weight(1f)
+            )
+            StatTile("Sesi minggu ini", weekWorkouts.size.toString(), "sesi", Modifier.weight(1f))
         }
     }
 }

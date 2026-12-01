@@ -13,5 +13,9 @@ data class Workout(
     val calories: Int,
     val note: String,
     /** Waktu pencatatan dalam epoch milidetik. */
-    val timestamp: Long
+    val timestamp: Long,
+    /** Jarak dalam kilometer (0 jika olahraga tidak punya jarak). */
+    val distanceKm: Double = 0.0,
+    /** Ringkasan isian spesifik olahraga, misalnya "5,0 km · 6:00 /km". */
+    val detail: String = ""
 )

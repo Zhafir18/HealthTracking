@@ -14,8 +14,12 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 
 class SettingsStore(private val context: Context) {
     private val goalKey = intPreferencesKey("weekly_goal")
+    private val weightKey = intPreferencesKey("weight_kg")
 
     val goal: Flow<Int> = context.dataStore.data.map { it[goalKey] ?: 4 }
+
+    /** Berat badan dalam kg, dipakai untuk menghitung kalori. */
+    val weightKg: Flow<Int> = context.dataStore.data.map { it[weightKey] ?: 65 }
 
     val reminders: Flow<List<Boolean>> = context.dataStore.data.map { prefs ->
         List(3) { index -> prefs[booleanPreferencesKey("reminder_$index")] ?: false }
@@ -23,6 +27,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setGoal(value: Int) {
         context.dataStore.edit { it[goalKey] = value }
+    }
+
+    suspend fun setWeight(value: Int) {
+        context.dataStore.edit { it[weightKey] = value }
     }
 
     suspend fun setReminder(index: Int, enabled: Boolean) {

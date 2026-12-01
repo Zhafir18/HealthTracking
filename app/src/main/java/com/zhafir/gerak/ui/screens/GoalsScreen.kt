@@ -37,6 +37,7 @@ import com.zhafir.gerak.domain.toLocalDate
 import com.zhafir.gerak.domain.weekStart
 import com.zhafir.gerak.reminder.ReminderScheduler
 import com.zhafir.gerak.ui.components.Panel
+import com.zhafir.gerak.ui.components.Stepper
 import com.zhafir.gerak.ui.theme.Accent
 import com.zhafir.gerak.ui.theme.Muted
 import com.zhafir.gerak.ui.theme.OnAccent
@@ -50,7 +51,9 @@ fun GoalsScreen(
     workouts: List<Workout>,
     goal: Int,
     reminders: List<Boolean>,
+    weightKg: Int,
     onGoalChange: (Int) -> Unit,
+    onWeightChange: (Int) -> Unit,
     onReminderChange: (Int, Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -105,6 +108,19 @@ fun GoalsScreen(
                 Text("$weekCount sesi selesai minggu ini", color = Muted, fontSize = 13.sp)
             }
         }
+
+        Text("Profil", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Stepper(
+            label = "Berat badan",
+            value = "$weightKg kg",
+            onMinus = { onWeightChange(weightKg - 1) },
+            onPlus = { onWeightChange(weightKg + 1) }
+        )
+        Text(
+            "Berat badan dipakai untuk menghitung perkiraan kalori tiap olahraga.",
+            color = Muted,
+            fontSize = 12.sp
+        )
 
         Text("Pengingat latihan", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

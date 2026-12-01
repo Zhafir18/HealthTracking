@@ -1,6 +1,9 @@
 package com.zhafir.gerak.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.BarChart
@@ -15,17 +18,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import com.zhafir.gerak.GerakViewModel
 import com.zhafir.gerak.ui.screens.GoalsScreen
 import com.zhafir.gerak.ui.screens.HistoryScreen
@@ -37,32 +34,28 @@ import com.zhafir.gerak.ui.theme.Bg
 import com.zhafir.gerak.ui.theme.Muted
 import com.zhafir.gerak.ui.theme.NavBar
 import com.zhafir.gerak.ui.theme.PanelHigh
+import kotlinx.coroutines.launch
 
-private enum class Dest(val route: String, val label: String, val icon: ImageVector) {
-    Home("home", "Beranda", Icons.Filled.Home),
-    Log("log", "Catat", Icons.Filled.AddCircle),
-    History("history", "Riwayat", Icons.Filled.History),
-    Stats("stats", "Statistik", Icons.Filled.BarChart),
-    Goals("goals", "Target", Icons.Filled.Flag)
-}
-
-private fun NavHostController.navigateTab(route: String) {
-    navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
+private enum class Dest(val label: String, val icon: ImageVector) {
+    Home("Beranda", Icons.Filled.Home),
+    Log("Catat", Icons.Filled.AddCircle),
+    History("Riwayat", Icons.Filled.History),
+    Stats("Statistik", Icons.Filled.BarChart),
+    Goals("Target", Icons.Filled.Flag)
 }
 
 @Composable
 fun GerakApp(vm: GerakViewModel = viewModel()) {
     val workouts by vm.workouts.collectAsStateWithLifecycle()
     val goal by vm.goal.collectAsStateWithLifecycle()
+    val weightKg by vm.weightKg.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
 
-    val nav = rememberNavController()
-    val backStackEntry by nav.currentBackStackEntryAsState()
-    val currentDestination = backStackEntry?.destination
+    val pagerState = rememberPagerState(pageCount = { Dest.entries.size })
+    val scope = rememberCoroutineScope()
+    val goTo: (Dest) -> Unit = { dest ->
+        scope.launch { pagerState.animateScrollToPage(dest.ordinal) }
+    }
 
     Scaffold(
         containerColor = Bg,
@@ -70,8 +63,8 @@ fun GerakApp(vm: GerakViewModel = viewModel()) {
             NavigationBar(containerColor = NavBar) {
                 Dest.entries.forEach { dest ->
                     NavigationBarItem(
-                        selected = currentDestination?.hierarchy?.any { it.route == dest.route } == true,
-                        onClick = { nav.navigateTab(dest.route) },
+                        selected = pagerState.currentPage == dest.ordinal,
+                        onClick = { goTo(dest) },
                         icon = { Icon(dest.icon, contentDescription = dest.label) },
                         label = { Text(dest.label) },
                         colors = NavigationBarItemDefaults.colors(
@@ -86,38 +79,40 @@ fun GerakApp(vm: GerakViewModel = viewModel()) {
             }
         }
     ) { padding ->
-        NavHost(
-            navController = nav,
-            startDestination = Dest.Home.route,
-            modifier = Modifier.padding(padding)
-        ) {
-            composable(Dest.Home.route) {
-                HomeScreen(
+        // Geser kiri/kanan untuk pindah tab; animasi geser dibawa oleh pager.
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize(),
+            beyondViewportPageCount = 1
+        ) { page ->
+            when (Dest.entries[page]) {
+                Dest.Home -> HomeScreen(
                     workouts = workouts,
                     goal = goal,
-                    onLog = { nav.navigateTab(Dest.Log.route) }
+                    onLog = { goTo(Dest.Log) }
                 )
-            }
-            composable(Dest.Log.route) {
-                LogScreen(
-                    onSave = { sport, duration, intensity, note ->
-                        vm.saveWorkout(sport, duration, intensity, note)
-                        nav.navigateTab(Dest.History.route)
+
+                Dest.Log -> LogScreen(
+                    weightKg = weightKg,
+                    onSave = { form, note ->
+                        vm.saveWorkout(form, note)
+                        goTo(Dest.History)
                     }
                 )
-            }
-            composable(Dest.History.route) {
-                HistoryScreen(workouts = workouts, onDelete = vm::deleteWorkout)
-            }
-            composable(Dest.Stats.route) {
-                StatsScreen(workouts = workouts)
-            }
-            composable(Dest.Goals.route) {
-                GoalsScreen(
+
+                Dest.History -> HistoryScreen(workouts = workouts, onDelete = vm::deleteWorkout)
+
+                Dest.Stats -> StatsScreen(workouts = workouts)
+
+                Dest.Goals -> GoalsScreen(
                     workouts = workouts,
                     goal = goal,
                     reminders = reminders,
+                    weightKg = weightKg,
                     onGoalChange = vm::setGoal,
+                    onWeightChange = vm::setWeight,
                     onReminderChange = vm::setReminder
                 )
             }
