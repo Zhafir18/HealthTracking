@@ -45,12 +45,12 @@ fun StatsScreen(workouts: List<Workout>) {
     val start = weekStart(today)
     val minutesPerDay = List(7) { offset ->
         val day = start.plusDays(offset.toLong())
-        workouts.filter { it.timestamp.toLocalDate() == day }.sumOf { it.durationMin }
+        workouts.filter { it.timestamp.toLocalDate() == day }.sumOf { it.durationSec } / 60
     }
     val weekWorkouts = workouts.filter { !it.timestamp.toLocalDate().isBefore(start) }
     val maxMinutes = (minutesPerDay.maxOrNull() ?: 0).coerceAtLeast(1)
     val favorite = workouts.groupingBy { it.sport }.eachCount().maxByOrNull { it.value }?.key ?: "-"
-    val average = if (workouts.isEmpty()) 0 else workouts.sumOf { it.durationMin } / workouts.size
+    val average = if (workouts.isEmpty()) 0 else workouts.sumOf { it.durationSec } / 60 / workouts.size
     val best = bestStreak(workouts.map { it.timestamp.toLocalDate() }.toSet())
 
     Column(
@@ -67,7 +67,7 @@ fun StatsScreen(workouts: List<Workout>) {
                 Text("Durasi latihan minggu ini", color = Muted, fontSize = 13.sp)
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
-                        weekWorkouts.sumOf { it.durationMin }.toString(),
+                        (weekWorkouts.sumOf { it.durationSec } / 60).toString(),
                         color = TextMain,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold

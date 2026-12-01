@@ -83,7 +83,7 @@ fun HomeScreen(workouts: List<Workout>, goal: Int, onLog: () -> Unit) {
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatTile("Durasi", todayWorkouts.sumOf { it.durationMin }.toString(), "mnt", Modifier.weight(1f))
+            StatTile("Durasi", (todayWorkouts.sumOf { it.durationSec } / 60).toString(), "mnt", Modifier.weight(1f))
             StatTile("Kalori", todayWorkouts.sumOf { it.calories }.toString(), "kkal", Modifier.weight(1f))
             StatTile("Sesi", todayWorkouts.size.toString(), "hari ini", Modifier.weight(1f))
         }

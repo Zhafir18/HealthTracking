@@ -7,7 +7,8 @@ import androidx.room.PrimaryKey
 data class Workout(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val sport: String,
-    val durationMin: Int,
+    /** Durasi total dalam detik. */
+    val durationSec: Int,
     /** 0 = Ringan, 1 = Sedang, 2 = Berat */
     val intensity: Int,
     val calories: Int,

@@ -142,7 +142,7 @@ fun WorkoutRow(
             Column(Modifier.weight(1f)) {
                 Text(workout.sport, color = TextMain, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "${dayLabel(workout.timestamp.toLocalDate(), today)} · ${workout.durationMin} menit · " +
+                    "${dayLabel(workout.timestamp.toLocalDate(), today)} · ${Sports.durationText(workout.durationSec)} · " +
                         workout.detail.ifBlank { Sports.intensities[workout.intensity.coerceIn(0, 2)] },
                     color = Muted,
                     fontSize = 13.sp

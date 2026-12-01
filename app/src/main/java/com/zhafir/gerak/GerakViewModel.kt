@@ -37,7 +37,7 @@ class GerakViewModel(app: Application) : AndroidViewModel(app) {
             dao.insert(
                 Workout(
                     sport = form.sport,
-                    durationMin = form.durationMin,
+                    durationSec = form.durationSec,
                     intensity = form.intensity,
                     calories = Sports.estimate(form, weight),
                     note = note.trim(),

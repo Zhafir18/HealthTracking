@@ -10,7 +10,8 @@ data class Sport(val name: String, val type: SportType)
 /** Isian sebuah sesi. Field yang tidak relevan untuk suatu olahraga diabaikan. */
 data class WorkoutForm(
     val sport: String,
-    val durationMin: Int,
+    /** Durasi total dalam detik (pengguna mengisi menit dan detik). */
+    val durationSec: Int,
     /** Kilometer untuk lari dan sepeda, meter untuk renang. */
     val distance: Double = 0.0,
     /** Pilihan spesifik olahraga: gaya renang, fokus gym, jenis sesi futsal, atau gaya yoga. */
@@ -57,7 +58,7 @@ object Sports {
     private fun <T> pick(list: List<T>, index: Int): T = list[index.coerceIn(0, list.lastIndex)]
 
     fun speedKmh(form: WorkoutForm): Double =
-        if (form.durationMin > 0) form.distance / (form.durationMin / 60.0) else 0.0
+        if (form.durationSec > 0) form.distance / (form.durationSec / 3600.0) else 0.0
 
     private fun cyclingMet(speedKmh: Double): Double = when {
         speedKmh < 16 -> 4.0
@@ -83,7 +84,7 @@ object Sports {
             SportType.Yoga -> pick(yogaMet, form.option)
             else -> pick(otherMet, form.intensity)
         }
-        return (met * weightKg * form.durationMin / 60.0).roundToInt()
+        return (met * weightKg * form.durationSec / 3600.0).roundToInt()
     }
 
     fun distanceKm(form: WorkoutForm): Double = when (typeOf(form.sport)) {
@@ -96,13 +97,24 @@ object Sports {
 
     private fun clock(totalSeconds: Int): String = "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 
+    /** Teks durasi untuk ditampilkan, misalnya "45 menit", "32 menit 15 detik", atau "50 detik". */
+    fun durationText(totalSeconds: Int): String {
+        val minutes = totalSeconds / 60
+        val seconds = totalSeconds % 60
+        return when {
+            seconds == 0 -> "$minutes menit"
+            minutes == 0 -> "$seconds detik"
+            else -> "$minutes menit $seconds detik"
+        }
+    }
+
     /** Info hasil hitung yang tampil langsung saat mengisi (pace atau kecepatan), jika relevan. */
     fun liveInfo(form: WorkoutForm): String? {
-        if (form.durationMin <= 0 || form.distance <= 0.0) return null
+        if (form.durationSec <= 0 || form.distance <= 0.0) return null
         return when (typeOf(form.sport)) {
-            SportType.Run -> "Pace ${clock((form.durationMin * 60 / form.distance).roundToInt())} /km"
+            SportType.Run -> "Pace ${clock((form.durationSec / form.distance).roundToInt())} /km"
             SportType.Cycle -> "Kecepatan rata-rata ${decimal(speedKmh(form))} km/jam"
-            SportType.Swim -> "Pace ${clock((form.durationMin * 60 / (form.distance / 100)).roundToInt())} /100 m"
+            SportType.Swim -> "Pace ${clock((form.durationSec / (form.distance / 100)).roundToInt())} /100 m"
             else -> null
         }
     }

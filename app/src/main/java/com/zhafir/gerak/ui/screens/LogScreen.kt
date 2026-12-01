@@ -1,6 +1,10 @@
 package com.zhafir.gerak.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.zhafir.gerak.ui.theme.PanelHigh
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,13 +42,53 @@ private val idLocale: Locale = Locale.forLanguageTag("id-ID")
 
 private fun decimal(value: Double) = String.format(idLocale, "%.1f", value)
 
+/** Isian durasi: pengguna mengetik menit dan detik sendiri. */
+@Composable
+private fun DurationInput(
+    minutes: String,
+    seconds: String,
+    onMinutes: (String) -> Unit,
+    onSeconds: (String) -> Unit,
+    showHint: Boolean
+) {
+    Panel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Durasi", color = Muted, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = minutes,
+                    onValueChange = onMinutes,
+                    label = { Text("Menit") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                OutlinedTextField(
+                    value = seconds,
+                    onValueChange = onSeconds,
+                    label = { Text("Detik (0-59)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp)
+                )
+            }
+            if (showHint) {
+                Text("Isi durasi minimal 1 detik.", color = Muted, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
 @Composable
 fun LogScreen(
     weightKg: Int,
     onSave: (form: WorkoutForm, note: String) -> Unit
 ) {
     var sport by rememberSaveable { mutableStateOf(Sports.all.first().name) }
-    var duration by rememberSaveable { mutableStateOf(30) }
+    var minuteText by rememberSaveable { mutableStateOf("30") }
+    var secondText by rememberSaveable { mutableStateOf("0") }
     var distance by rememberSaveable { mutableStateOf(Sports.defaultDistance(SportType.Run)) }
     var option by rememberSaveable { mutableStateOf(0) }
     var sets by rememberSaveable { mutableStateOf(12) }
@@ -53,9 +97,10 @@ fun LogScreen(
     var note by rememberSaveable { mutableStateOf("") }
 
     val type = Sports.typeOf(sport)
+    val totalSec = (minuteText.toIntOrNull() ?: 0) * 60 + (secondText.toIntOrNull() ?: 0)
     val form = WorkoutForm(
         sport = sport,
-        durationMin = duration,
+        durationSec = totalSec,
         distance = distance,
         option = option,
         sets = sets,
@@ -86,11 +131,15 @@ fun LogScreen(
             }
         )
 
-        Stepper(
-            label = "Durasi",
-            value = "$duration menit",
-            onMinus = { duration = (duration - 5).coerceAtLeast(5) },
-            onPlus = { duration = (duration + 5).coerceAtMost(300) }
+        DurationInput(
+            minutes = minuteText,
+            seconds = secondText,
+            onMinutes = { text -> minuteText = text.filter { it.isDigit() }.take(3) },
+            onSeconds = { text ->
+                val digits = text.filter { it.isDigit() }.take(2)
+                secondText = if ((digits.toIntOrNull() ?: 0) > 59) "59" else digits
+            },
+            showHint = totalSec == 0
         )
 
         // Isian khusus sesuai jenis olahraga.
@@ -175,11 +224,17 @@ fun LogScreen(
                 onSave(form, note)
                 note = ""
             },
+            enabled = totalSec > 0,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
             shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent)
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Accent,
+                contentColor = OnAccent,
+                disabledContainerColor = PanelHigh,
+                disabledContentColor = Muted
+            )
         ) {
             Text("Simpan Workout", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
